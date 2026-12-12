@@ -1,0 +1,68 @@
+:root {
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --text: #1f2328;
+  --muted: #656d76;
+  --border: #d0d7de;
+  --accent: #0969da;
+  --good: #1a7f37;
+  --warn: #bf8700;
+  --bad: #cf222e;
+  --none: #d0d7de;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --text: #e6edf3;
+    --muted: #8d96a0;
+    --border: #30363d;
+    --accent: #4493f8;
+    --good: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --none: #30363d;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.container { max-width: 880px; margin: 0 auto; padding: 2rem 1.25rem; display: grid; gap: 1.5rem; }
+.page-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 1.75rem; }
+h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+
+.banner { margin: 0; padding: 1rem 1.25rem; border-radius: 8px; font-weight: 600; color: #fff; background: var(--muted); }
+.banner.operational { background: var(--good); }
+.banner.degraded { background: var(--warn); }
+.banner.outage, .banner.bad { background: var(--bad); }
+.banner.info { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 400; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { color: var(--muted); font-weight: 500; }
+
+input, select, button { font: inherit; }
+input, select {
+  padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
+}
+button {
+  padding: 0.35rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+  color: var(--text); cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--bad); }
+button:disabled { opacity: 0.6; cursor: default; }
+
+.footer { display: flex; gap: 1rem; font-size: 0.85rem; color: var(--muted); padding-top: 0; }
+.footer a { color: var(--muted); }
+.footer span { margin-left: auto; }
