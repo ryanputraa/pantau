@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: pantau
+  datasource:
+    url: jdbc:h2:file:./data/pantau;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+
+pantau:
+  # Token for the admin API (Authorization: Bearer <token>). Leave empty and
+  # pantau makes one at startup and prints it to the log.
+  admin-token: ${PANTAU_ADMIN_TOKEN:}
+  # Days and time zone the status page groups checks by.
+  zone: ${PANTAU_ZONE:UTC}
+  status-page:
+    title: ${PANTAU_TITLE:Service status}
+  # How often the scheduler looks for monitors that are due.
+  tick-seconds: 5
+  # Raw check results older than this are deleted; daily summaries are kept.
+  retention-days: 30
+  webhooks: []
+  #  - url: https://hooks.slack.com/services/...
+  #    format: slack        # generic | slack | discord
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${PANTAU_DB_URL:jdbc:postgresql://localhost:5432/pantau}
+    username: ${PANTAU_DB_USER:pantau}
+    password: ${PANTAU_DB_PASSWORD:pantau}
