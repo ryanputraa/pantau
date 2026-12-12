@@ -1,0 +1,104 @@
+package io.github.ryanputraa.pantau.check;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.ryanputraa.pantau.monitor.Monitor;
+import io.github.ryanputraa.pantau.monitor.MonitorType;
+import io.github.ryanputraa.pantau.support.FakeHttp;
+import java.net.ServerSocket;
+import java.time.Instant;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HttpCheckerTest {
+
+    private FakeHttp server;
+    private final HttpChecker checker = new HttpChecker();
+
+    @BeforeEach
+    void start() throws Exception {
+        server = new FakeHttp();
+    }
+
+    @AfterEach
+    void stop() {
+        server.close();
+    }
+
+    private static Monitor monitor(String url) {
+        Monitor m = new Monitor("t", "t", MonitorType.HTTP, url, Instant.EPOCH);
+        m.setTimeoutMs(1000);
+        return m;
+    }
+
+    @Test
+    void twoHundredIsUp() {
+        CheckOutcome outcome = checker.check(monitor(server.url("/ok")));
+        assertThat(outcome.up()).isTrue();
+        assertThat(outcome.statusCode()).isEqualTo(200);
+        assertThat(outcome.latencyMs()).isNotNull().isGreaterThanOrEqualTo(0);
+        assertThat(outcome.message()).isEqualTo("HTTP 200");
+        assertThat(server.requests).singleElement().extracting(FakeHttp.Request::method).isEqualTo("GET");
+    }
+
+    @Test
+    void serverErrorIsDown() {
+        CheckOutcome outcome = checker.check(monitor(server.url("/error")));
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.statusCode()).isEqualTo(500);
+        assertThat(outcome.message()).isEqualTo("unexpected status 500");
+    }
+
+    @Test
+    void expectedStatusCanAllowA404() {
+        Monitor m = monitor(server.url("/missing"));
+        m.setExpectedStatus("404");
+        assertThat(checker.check(m).up()).isTrue();
+    }
+
+    @Test
+    void followsRedirects() {
+        CheckOutcome outcome = checker.check(monitor(server.url("/redirect")));
+        assertThat(outcome.up()).isTrue();
+        assertThat(outcome.statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void keywordMustAppearInTheBody() {
+        Monitor m = monitor(server.url("/ok"));
+        m.setKeyword("systems go");
+        assertThat(checker.check(m).up()).isTrue();
+        m.setKeyword("maintenance");
+        CheckOutcome outcome = checker.check(m);
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.message()).isEqualTo("keyword not found: maintenance");
+    }
+
+    @Test
+    void slowResponsesTimeOut() {
+        Monitor m = monitor(server.url("/slow"));
+        m.setTimeoutMs(300);
+        CheckOutcome outcome = checker.check(m);
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.message()).isEqualTo("timed out after 300 ms");
+    }
+
+    @Test
+    void refusedConnectionIsDown() throws Exception {
+        int port;
+        try (ServerSocket s = new ServerSocket(0)) {
+            port = s.getLocalPort();
+        }
+        CheckOutcome outcome = checker.check(monitor("http://127.0.0.1:" + port + "/"));
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.message()).isEqualTo("connection refused");
+    }
+
+    @Test
+    void invalidUrlIsDownNotAnException() {
+        CheckOutcome outcome = checker.check(monitor("http://exa mple.com"));
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.message()).startsWith("invalid URL");
+    }
+}
