@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** A tiny local HTTP server for checker and webhook tests. */
 public class FakeHttp implements AutoCloseable {
@@ -16,6 +17,9 @@ public class FakeHttp implements AutoCloseable {
     public record Request(String method, String path, String contentType, String userAgent, String body) {}
 
     public final List<Request> requests = new CopyOnWriteArrayList<>();
+    /** How many times {@code /flaky} answers 503 before it starts answering 204. */
+    public volatile int flakyFailures = 2;
+    private final AtomicInteger flakyCalls = new AtomicInteger();
     private final HttpServer server;
 
     public FakeHttp() throws IOException {
@@ -60,6 +64,7 @@ public class FakeHttp implements AutoCloseable {
                 // A keyword that only shows up after the first megabyte.
                 respond(ex, 200, "a".repeat(1 << 20) + "needle");
             }
+            case "/flaky" -> respond(ex, flakyCalls.incrementAndGet() <= flakyFailures ? 503 : 204, "");
             default -> respond(ex, 204, "");
         }
     }

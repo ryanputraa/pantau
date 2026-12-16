@@ -1,6 +1,7 @@
 package io.github.ryanputraa.pantau.notify;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,8 +26,14 @@ class WebhookNotifierTest {
 
     private final ObjectMapper json = new ObjectMapper();
 
+    private static final List<Duration> QUICK_RETRIES = List.of(Duration.ofMillis(10), Duration.ofMillis(10));
+
     private static PantauProperties props(List<Webhook> hooks) {
         return new PantauProperties("t", ZoneOffset.UTC, new PantauProperties.StatusPage("s"), 5, 30, hooks);
+    }
+
+    private WebhookNotifier notifier(List<Duration> retries) {
+        return new WebhookNotifier(List.of(), json, retries);
     }
 
     @Test
@@ -74,10 +81,50 @@ class WebhookNotifierTest {
 
     @Test
     void failedDeliveryReportsMinusOne() throws Exception {
-        WebhookNotifier notifier = new WebhookNotifier(props(List.of()), json);
-        Integer status = notifier.send(new Webhook("http://127.0.0.1:1/hook", WebhookFormat.SLACK), DOWN)
+        Integer status = notifier(List.of()).send(new Webhook("http://127.0.0.1:1/hook", WebhookFormat.SLACK), DOWN)
                 .get(15, TimeUnit.SECONDS);
         assertThat(status).isEqualTo(-1);
+    }
+
+    @Test
+    void retriesServerErrorsUntilOneGetsThrough() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Integer status = notifier(QUICK_RETRIES).send(new Webhook(server.url("/flaky"), WebhookFormat.SLACK), DOWN)
+                    .get(5, TimeUnit.SECONDS);
+            assertThat(status).isEqualTo(204);
+            assertThat(server.requests).hasSize(3);
+        }
+    }
+
+    @Test
+    void givesUpAfterTheLastRetry() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Integer status = notifier(QUICK_RETRIES).send(new Webhook(server.url("/error"), WebhookFormat.SLACK), DOWN)
+                    .get(5, TimeUnit.SECONDS);
+            assertThat(status).isEqualTo(500);
+            assertThat(server.requests).hasSize(3);
+        }
+    }
+
+    @Test
+    void doesNotRetryClientErrors() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Integer status = notifier(QUICK_RETRIES).send(new Webhook(server.url("/missing"), WebhookFormat.SLACK), DOWN)
+                    .get(5, TimeUnit.SECONDS);
+            assertThat(status).isEqualTo(404);
+            assertThat(server.requests).hasSize(1);
+        }
+    }
+
+    @Test
+    void refusesToStartWithABadWebhookUrl() {
+        assertThatThrownBy(() -> new WebhookNotifier(props(List.of(
+                        new Webhook("https://ok.example/hook", WebhookFormat.SLACK),
+                        new Webhook("hooks.slack.com/services/x", WebhookFormat.SLACK))), json))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("pantau.webhooks[1].url");
+        assertThatThrownBy(() -> new WebhookNotifier(props(List.of(new Webhook(null, WebhookFormat.SLACK))), json))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
