@@ -29,6 +29,23 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+tasks.withType<JavaCompile> {
+    options.compilerArgs.addAll(listOf("-Xlint:all,-serial,-processing", "-Werror"))
+}
+
+tasks.jar {
+    // Only the runnable Spring Boot jar is useful; skip the plain one.
+    enabled = false
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Run the same tests against a real database instead of in-memory H2:
+    //   ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/pantau_test -PtestDbUser=pantau -PtestDbPassword=pantau
+    // The tests delete everything in that database, so point it at a throwaway one.
+    providers.gradleProperty("testDbUrl").orNull?.let { url ->
+        systemProperty("spring.datasource.url", url)
+        systemProperty("spring.datasource.username", providers.gradleProperty("testDbUser").getOrElse("pantau"))
+        systemProperty("spring.datasource.password", providers.gradleProperty("testDbPassword").getOrElse("pantau"))
+    }
 }
