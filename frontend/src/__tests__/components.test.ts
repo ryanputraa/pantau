@@ -20,10 +20,39 @@ describe('UptimeBars', () => {
     expect(bars).toHaveLength(3)
     expect(bars[0].classes()).toContain('none')
     expect(bars[1].classes()).toContain('good')
-    expect(bars[2].classes()).toEqual(expect.arrayContaining(['bad', 'incident']))
+    expect(bars[2].classes()).toContain('bad')
     expect(bars[0].attributes('title')).toContain('no data')
     expect(bars[2].attributes('title')).toContain('95.00% up (1440 checks)')
     expect(bars[2].attributes('title')).toContain('2 incidents')
+  })
+
+  it('sums the days up in one label for screen readers', () => {
+    const wrapper = mount(UptimeBars, {
+      props: {
+        days: [
+          { date: '2026-03-09', uptime: 1, checks: 300, incidents: 0 },
+          { date: '2026-03-10', uptime: 0.5, checks: 100, incidents: 1 },
+        ],
+      },
+    })
+    expect(wrapper.find('[role=img]').attributes('aria-label')).toBe(
+      'Last 2 days: 87.50% uptime, 1 day with incidents.',
+    )
+  })
+
+  it('shows the hovered day underneath and hides older days on narrow screens', async () => {
+    const days = Array.from({ length: 90 }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      uptime: 1,
+      checks: 10,
+      incidents: 0,
+    }))
+    const wrapper = mount(UptimeBars, { props: { days, caption: '99.99% uptime' } })
+    const bars = wrapper.findAll('.bar')
+    expect(bars.filter((b) => b.classes().includes('older'))).toHaveLength(60)
+    expect(wrapper.find('.detail').text()).toBe('99.99% uptime')
+    await bars[89].trigger('mouseenter')
+    expect(wrapper.find('.detail').text()).toContain('100% up (10 checks)')
   })
 })
 
@@ -78,7 +107,18 @@ describe('MonitorForm', () => {
     expect((wrapper.find('input[name=intervalSeconds]').element as HTMLInputElement).value).toBe('120')
     expect((wrapper.find('input[name=publicVisible]').element as HTMLInputElement).checked).toBe(false)
     expect(wrapper.text()).toContain('use a full http:// or https:// URL')
+    const target = wrapper.find('input[name=target]')
+    expect(target.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find(`#${target.attributes('aria-describedby')}`).text()).toBe('use a full http:// or https:// URL')
+    expect(wrapper.find('input[name=name]').attributes('aria-invalid')).toBeUndefined()
     expect(wrapper.find('button[type=submit]').text()).toBe('Save changes')
+  })
+
+  it('shows errors for fields it has no input for', () => {
+    const wrapper = mount(MonitorForm, { props: { errors: { type: 'must not be null', timeoutMs: 'too small' } } })
+    expect(wrapper.text()).toContain('type: must not be null')
+    expect(wrapper.text()).toContain('too small')
+    expect(wrapper.text()).not.toContain('timeoutMs: too small')
   })
 })
 
@@ -94,9 +134,18 @@ describe('LatencyChart', () => {
         ],
       },
     })
-    const d = wrapper.find('path').attributes('d')!
+    const d = wrapper.find('path.line').attributes('d')!
     expect(d.match(/M/g)).toHaveLength(2)
     expect(wrapper.findAll('line.fail')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Peak 200 ms over the last 4 checks')
+    expect(wrapper.text()).toContain('Average 117 ms · peak 200 ms')
+    expect(wrapper.find('svg').attributes('aria-label')).toContain('1 failed check')
+  })
+
+  it('says so when there are no response times', () => {
+    const wrapper = mount(LatencyChart, {
+      props: { checks: [{ at: '1', up: false, latencyMs: null, message: 'down' }] },
+    })
+    expect(wrapper.find('path.line').exists()).toBe(false)
+    expect(wrapper.find('svg').attributes('aria-label')).toBe('No response times in the last 1 checks.')
   })
 })
