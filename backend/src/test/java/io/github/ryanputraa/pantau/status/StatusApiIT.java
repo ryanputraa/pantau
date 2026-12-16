@@ -3,6 +3,7 @@ package io.github.ryanputraa.pantau.status;
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -97,5 +98,23 @@ class StatusApiIT extends IntegrationTest {
         mvc.perform(get("/api/badge/api.svg?label=api.example.com"))
                 .andExpect(content().string(containsString("api.example.com: up")));
         mvc.perform(get("/api/badge/db.svg")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anUnknownBadgeIsAGreyNotFoundImage() throws Exception {
+        mvc.perform(get("/api/badge/nope.svg").accept("image/svg+xml"))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Content-Type", containsString("image/svg+xml")))
+                .andExpect(content().string(containsString("not found")))
+                .andExpect(content().string(containsString(Badge.GREY)));
+    }
+
+    @Test
+    void badgeLabelsAreEscapedAndCapped() throws Exception {
+        mvc.perform(get("/api/badge/api.svg").param("label", "<script>" + "x".repeat(200)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("<script>"))))
+                .andExpect(content().string(containsString("&lt;script&gt;")))
+                .andExpect(content().string(not(containsString("x".repeat(100)))));
     }
 }

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,9 +69,7 @@ public class StatusService {
     }
 
     public MonitorDetail detail(String slug) {
-        Monitor monitor = monitors.findBySlug(slug)
-                .filter(Monitor::isPublicVisible)
-                .orElseThrow(() -> new MonitorNotFoundException(slug));
+        Monitor monitor = findPublicMonitor(slug).orElseThrow(() -> new MonitorNotFoundException(slug));
         Instant now = clock.instant();
         List<Incident> recentIncidents = incidents.findOpenOrResolvedSince(now.minus(Duration.ofDays(DAYS))).stream()
                 .filter(i -> i.getMonitorId().equals(monitor.getId()))
@@ -85,10 +84,8 @@ public class StatusService {
                 summarize(recentIncidents, List.of(monitor), now));
     }
 
-    public Monitor publicMonitor(String slug) {
-        return monitors.findBySlug(slug)
-                .filter(Monitor::isPublicVisible)
-                .orElseThrow(() -> new MonitorNotFoundException(slug));
+    public Optional<Monitor> findPublicMonitor(String slug) {
+        return monitors.findBySlug(slug).filter(Monitor::isPublicVisible);
     }
 
     public Double uptime30d(Monitor monitor) {
