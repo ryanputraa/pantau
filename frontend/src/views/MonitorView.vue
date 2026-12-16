@@ -91,7 +91,11 @@ const latest = computed(() => (detail.value ? [...detail.value.recent].reverse()
 
       <section class="card">
         <h2>Uptime</h2>
-        <UptimeBars :days="detail.monitor.days" :caption="`${percent(detail.monitor.uptime90d)} uptime`" />
+        <UptimeBars
+          :days="detail.monitor.days"
+          :caption="`${percent(detail.monitor.uptime90d)} uptime`"
+          :narrow-caption="`${percent(detail.monitor.uptime30d)} uptime`"
+        />
       </section>
 
       <section>

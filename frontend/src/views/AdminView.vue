@@ -231,5 +231,6 @@ code { font-family: var(--mono); font-size: 0.85em; }
 @media (max-width: 640px) {
   .monitors li { grid-template-columns: 1fr; padding: 1rem; }
   .row-actions { grid-column: 1; grid-row: auto; justify-content: flex-start; margin-top: 0.4rem; }
+  .row-actions button { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 }
 </style>

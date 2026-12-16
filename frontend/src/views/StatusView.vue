@@ -67,7 +67,11 @@ onUnmounted(() => window.clearInterval(timer))
             <RouterLink :to="`/m/${m.slug}`" class="name">{{ m.name }}</RouterLink>
             <StateBadge :state="m.state" />
           </div>
-          <UptimeBars :days="m.days" :caption="`${percent(m.uptime90d)} uptime`" />
+          <UptimeBars
+            :days="m.days"
+            :caption="`${percent(m.uptime90d)} uptime`"
+            :narrow-caption="`${percent(m.uptime30d)} uptime`"
+          />
         </article>
       </section>
 

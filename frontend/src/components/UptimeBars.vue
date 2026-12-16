@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import type { DayBar } from '../lib/types'
 import { barTone, dateLabel, percent } from '../lib/format'
 
-const props = defineProps<{ days: DayBar[]; caption?: string }>()
+/** `caption` sits in the scale line; `narrowCaption` replaces it on narrow screens, which show fewer days. */
+const props = defineProps<{ days: DayBar[]; caption?: string; narrowCaption?: string }>()
 
 /** Narrow screens show only this many of the most recent days, so each bar stays wide enough to see and tap. */
 const NARROW_DAYS = 30
@@ -49,7 +50,11 @@ const summary = computed(() => {
     <div class="scale muted" aria-hidden="true">
       <span><span class="wide-only">{{ days.length }} days ago</span><span class="narrow-only">{{ NARROW_DAYS }} days ago</span></span>
       <span class="rule" />
-      <span class="detail">{{ active ? describe(active) : caption }}</span>
+      <span v-if="active" class="detail">{{ describe(active) }}</span>
+      <span v-else class="detail">
+        <span :class="{ 'wide-only': narrowCaption }">{{ caption }}</span>
+        <span v-if="narrowCaption" class="narrow-only">{{ narrowCaption }}</span>
+      </span>
       <span class="rule" />
       <span>Today</span>
     </div>

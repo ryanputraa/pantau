@@ -47,10 +47,11 @@ describe('UptimeBars', () => {
       checks: 10,
       incidents: 0,
     }))
-    const wrapper = mount(UptimeBars, { props: { days, caption: '99.99% uptime' } })
+    const wrapper = mount(UptimeBars, { props: { days, caption: '99.99% uptime', narrowCaption: '100% uptime' } })
     const bars = wrapper.findAll('.bar')
     expect(bars.filter((b) => b.classes().includes('older'))).toHaveLength(60)
-    expect(wrapper.find('.detail').text()).toBe('99.99% uptime')
+    expect(wrapper.find('.detail .wide-only').text()).toBe('99.99% uptime')
+    expect(wrapper.find('.detail .narrow-only').text()).toBe('100% uptime')
     await bars[89].trigger('mouseenter')
     expect(wrapper.find('.detail').text()).toContain('100% up (10 checks)')
   })
