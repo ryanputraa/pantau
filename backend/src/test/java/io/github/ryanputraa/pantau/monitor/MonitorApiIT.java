@@ -9,7 +9,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.ryanputraa.pantau.incident.Incident;
 import io.github.ryanputraa.pantau.support.FakeHttp;
+import java.time.Duration;
 import io.github.ryanputraa.pantau.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,6 +102,42 @@ class MonitorApiIT extends IntegrationTest {
         mvc.perform(admin(get("/api/monitors/" + m.getId())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("no monitor " + m.getId()));
+    }
+
+    @Test
+    void pausingADownMonitorEndsItsIncident() throws Exception {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        m.setState(MonitorState.DOWN);
+        monitors.save(m);
+        incidents.save(new Incident(m.getId(), clock.instant(), "timed out"));
+        clock.advance(Duration.ofMinutes(10));
+
+        mvc.perform(admin(post("/api/monitors/" + m.getId() + "/pause"))).andExpect(status().isOk());
+        assertThat(incidents.findAll()).singleElement()
+                .satisfies(i -> assertThat(i.getResolvedAt()).isEqualTo(clock.instant()));
+    }
+
+    @Test
+    void resumingAMonitorThatIsRunningChangesNothing() throws Exception {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        m.setState(MonitorState.UP);
+        m.setLastCheckedAt(clock.instant());
+        monitors.save(m);
+        mvc.perform(admin(post("/api/monitors/" + m.getId() + "/resume")))
+                .andExpect(jsonPath("$.state").value("UP"))
+                .andExpect(jsonPath("$.lastCheckedAt").exists());
+    }
+
+    @Test
+    void pausingThroughAnUpdateWorksLikeThePauseEndpoint() throws Exception {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        mvc.perform(admin(put("/api/monitors/" + m.getId())).content("""
+                        {"name": "API", "type": "HTTP", "target": "https://api.example", "enabled": false}"""))
+                .andExpect(jsonPath("$.state").value("PAUSED"));
+        mvc.perform(admin(put("/api/monitors/" + m.getId())).content("""
+                        {"name": "API", "type": "HTTP", "target": "https://api.example", "enabled": true}"""))
+                .andExpect(jsonPath("$.state").value("UNKNOWN"))
+                .andExpect(jsonPath("$.lastCheckedAt").doesNotExist());
     }
 
     @Test

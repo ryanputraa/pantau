@@ -1,6 +1,7 @@
 package io.github.ryanputraa.pantau.monitor;
 
 import io.github.ryanputraa.pantau.check.TcpChecker.HostPort;
+import io.github.ryanputraa.pantau.incident.IncidentRepository;
 import java.net.URI;
 import java.text.Normalizer;
 import java.time.Clock;
@@ -13,10 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class MonitorService {
 
     private final MonitorRepository monitors;
+    private final IncidentRepository incidents;
     private final Clock clock;
 
-    public MonitorService(MonitorRepository monitors, Clock clock) {
+    public MonitorService(MonitorRepository monitors, IncidentRepository incidents, Clock clock) {
         this.monitors = monitors;
+        this.incidents = incidents;
         this.clock = clock;
     }
 
@@ -70,13 +73,28 @@ public class MonitorService {
     @Transactional
     public Monitor setEnabled(Long id, boolean enabled) {
         Monitor monitor = get(id);
+        changeEnabled(monitor, enabled);
+        return monitor;
+    }
+
+    /**
+     * Pausing ends any open incident, since nobody is watching any more. Resuming starts over from UNKNOWN and checks
+     * on the next tick. Asking for the state the monitor is already in changes nothing.
+     */
+    private void changeEnabled(Monitor monitor, boolean enabled) {
+        if (monitor.isEnabled() == enabled) {
+            return;
+        }
         monitor.setEnabled(enabled);
         monitor.setConsecutiveFailures(0);
-        monitor.setState(enabled ? MonitorState.UNKNOWN : MonitorState.PAUSED);
         if (enabled) {
+            monitor.setState(MonitorState.UNKNOWN);
             monitor.setLastCheckedAt(null);
+        } else {
+            monitor.setState(MonitorState.PAUSED);
+            incidents.findFirstByMonitorIdAndResolvedAtIsNullOrderByStartedAtDesc(monitor.getId())
+                    .ifPresent(incident -> incident.resolve(clock.instant()));
         }
-        return monitor;
     }
 
     @Transactional
@@ -91,9 +109,8 @@ public class MonitorService {
         monitor.setKeyword(blankToNull(r.keyword()));
         if (r.failureThreshold() != null) monitor.setFailureThreshold(r.failureThreshold());
         if (r.publicVisible() != null) monitor.setPublicVisible(r.publicVisible());
-        if (r.enabled() != null && r.enabled() != monitor.isEnabled()) {
-            monitor.setEnabled(r.enabled());
-            monitor.setState(r.enabled() ? MonitorState.UNKNOWN : MonitorState.PAUSED);
+        if (r.enabled() != null) {
+            changeEnabled(monitor, r.enabled());
         }
     }
 
