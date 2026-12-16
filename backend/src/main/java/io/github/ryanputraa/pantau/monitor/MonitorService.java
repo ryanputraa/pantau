@@ -105,8 +105,9 @@ public class MonitorService {
     private void apply(Monitor monitor, MonitorRequest r) {
         if (r.intervalSeconds() != null) monitor.setIntervalSeconds(r.intervalSeconds());
         if (r.timeoutMs() != null) monitor.setTimeoutMs(r.timeoutMs());
-        monitor.setExpectedStatus(blankToNull(r.expectedStatus()));
-        monitor.setKeyword(blankToNull(r.keyword()));
+        boolean http = r.type() == MonitorType.HTTP;
+        monitor.setExpectedStatus(http ? blankToNull(r.expectedStatus()) : null);
+        monitor.setKeyword(http ? blankToNull(r.keyword()) : null);
         if (r.failureThreshold() != null) monitor.setFailureThreshold(r.failureThreshold());
         if (r.publicVisible() != null) monitor.setPublicVisible(r.publicVisible());
         if (r.enabled() != null) {
@@ -147,7 +148,7 @@ public class MonitorService {
         }
     }
 
-    static String slugify(String name) {
+    public static String slugify(String name) {
         String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         if (slug.length() > 60) {

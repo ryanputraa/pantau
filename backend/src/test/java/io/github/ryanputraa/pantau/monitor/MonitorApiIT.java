@@ -146,6 +146,14 @@ class MonitorApiIT extends IntegrationTest {
     }
 
     @Test
+    void tcpMonitorsDropHttpOnlySettings() throws Exception {
+        mvc.perform(admin(post("/api/monitors")).content("""
+                        {"name": "Cache", "type": "TCP", "target": "cache.internal:6379", "expectedStatus": "200"}"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.expectedStatus").doesNotExist());
+    }
+
+    @Test
     void checkNowRecordsAResult() throws Exception {
         try (FakeHttp server = new FakeHttp()) {
             Monitor m = saveMonitor("Local", "local", MonitorType.HTTP, server.url("/ok"));
