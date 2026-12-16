@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -47,3 +48,44 @@ jobs:
         with:
           name: pantau-jar
           path: backend/build/libs/*.jar
+
+  # The same backend tests against a real Postgres, which is what the docker
+  # compose setup runs in production.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: pantau_test
+          POSTGRES_USER: pantau
+          POSTGRES_PASSWORD: pantau
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pantau"
+          --health-interval 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/pantau_test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
