@@ -41,3 +41,16 @@ spring:
     url: ${PANTAU_DB_URL:jdbc:postgresql://localhost:5432/pantau}
     username: ${PANTAU_DB_USER:pantau}
     password: ${PANTAU_DB_PASSWORD:pantau}
+---
+# A throwaway in-memory database with made-up monitors and history, for trying pantau out:
+#   java -jar pantau.jar --spring.profiles.active=demo
+spring:
+  config:
+    activate:
+      on-profile: demo
+  datasource:
+    url: jdbc:h2:mem:pantau-demo;DB_CLOSE_DELAY=-1
+pantau:
+  admin-token: ${PANTAU_ADMIN_TOKEN:demo}
+  status-page:
+    title: ${PANTAU_TITLE:Acme status}
