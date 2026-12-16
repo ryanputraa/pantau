@@ -8,6 +8,13 @@ describe('percent', () => {
     expect(percent(0.9)).toBe('90.00%')
     expect(percent(null)).toBe('–')
   })
+
+  it('is not thrown off by binary rounding', () => {
+    expect(percent(0.29)).toBe('29.00%')
+    expect(percent(0.57)).toBe('57.00%')
+    expect(percent(1 - 1e-12)).toBe('99.99%')
+    expect(percent(0)).toBe('0.00%')
+  })
 })
 
 describe('duration', () => {

@@ -12,6 +12,15 @@ class BadgeTest {
         assertThat(Badge.percent(0.99999)).isEqualTo("99.99%");
         assertThat(Badge.percent(0.98765)).isEqualTo("98.76%");
         assertThat(Badge.percent(0.5)).isEqualTo("50.00%");
+        assertThat(Badge.percent(0.0)).isEqualTo("0.00%");
+    }
+
+    @Test
+    void percentIsNotThrownOffByBinaryRounding() {
+        // 0.29 * 10000 is 2899.9999999999995 in floating point.
+        assertThat(Badge.percent(29.0 / 100)).isEqualTo("29.00%");
+        assertThat(Badge.percent(0.57)).isEqualTo("57.00%");
+        assertThat(Badge.percent(1 - 1e-12)).isEqualTo("99.99%");
     }
 
     @Test

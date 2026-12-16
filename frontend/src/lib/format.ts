@@ -4,7 +4,9 @@ import type { MonitorState, Overall } from './types'
 export function percent(value: number | null | undefined): string {
   if (value == null) return '–'
   if (value >= 1) return '100%'
-  return `${(Math.floor(value * 10000) / 100).toFixed(2)}%`
+  // The nudge stops binary rounding from turning 0.29 into 28.99%; the cap keeps 99.999...% from showing as 100.00%.
+  const hundredths = Math.min(9999, Math.floor(value * 10000 + 1e-9))
+  return `${(hundredths / 100).toFixed(2)}%`
 }
 
 export function duration(seconds: number): string {

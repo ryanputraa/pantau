@@ -1,5 +1,7 @@
 package io.github.ryanputraa.pantau.status;
 
+import java.util.Locale;
+
 /** A small two-part SVG badge in the style READMEs already use. */
 public final class Badge {
 
@@ -63,7 +65,9 @@ public final class Badge {
         if (uptime >= 1.0) {
             return "100%";
         }
-        double truncated = Math.floor(uptime * 10_000) / 100;
-        return String.format(java.util.Locale.ROOT, "%.2f%%", truncated);
+        // The small nudge stops binary rounding from turning 0.29 into 28.99%; the cap keeps anything short of
+        // 100% from showing as 100.00%.
+        long hundredths = Math.min(9_999, (long) Math.floor(uptime * 10_000 + 1e-9));
+        return String.format(Locale.ROOT, "%d.%02d%%", hundredths / 100, hundredths % 100);
     }
 }

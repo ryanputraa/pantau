@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class CheckSchedulerIT extends IntegrationTest {
 
     @Autowired CheckScheduler scheduler;
+    @Autowired CheckRecorder recorder;
 
     private static void await(List<Future<?>> futures) throws Exception {
         for (Future<?> f : futures) {
@@ -80,6 +81,20 @@ class CheckSchedulerIT extends IntegrationTest {
             await(running);
             assertThat(server.requests).hasSize(1);
         }
+    }
+
+    @Test
+    void pruningDropsOldResultsButKeepsDailySummaries() {
+        Monitor m = saveMonitor("A", "a", MonitorType.HTTP, "https://a.example");
+        recorder.record(m.getId(), CheckOutcome.up(10, 200, "HTTP 200"), clock.instant());
+        clock.advance(Duration.ofDays(31));
+        recorder.record(m.getId(), CheckOutcome.up(10, 200, "HTTP 200"), clock.instant());
+
+        scheduler.prune();
+
+        assertThat(results.findAll()).singleElement()
+                .satisfies(r -> assertThat(r.getCheckedAt()).isEqualTo(clock.instant()));
+        assertThat(summaries.count()).isEqualTo(2);
     }
 
     @Test
