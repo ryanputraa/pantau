@@ -8,8 +8,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import java.time.Instant;
+import org.hibernate.annotations.DynamicUpdate;
 
+/**
+ * A thing to check. Updates write only the columns that changed, so an admin edit and a check finishing at the same
+ * moment don't overwrite each other's fields.
+ */
 @Entity
+@DynamicUpdate
 public class Monitor {
 
     @Id

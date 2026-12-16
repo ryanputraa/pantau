@@ -1,9 +1,9 @@
 package io.github.ryanputraa.pantau.monitor;
 
-import io.github.ryanputraa.pantau.check.CheckEngine;
 import io.github.ryanputraa.pantau.check.CheckOutcome;
 import io.github.ryanputraa.pantau.check.CheckResult;
 import io.github.ryanputraa.pantau.check.CheckResultRepository;
+import io.github.ryanputraa.pantau.check.CheckScheduler;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
@@ -24,12 +24,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class MonitorController {
 
     private final MonitorService service;
-    private final CheckEngine engine;
+    private final CheckScheduler scheduler;
     private final CheckResultRepository results;
 
-    public MonitorController(MonitorService service, CheckEngine engine, CheckResultRepository results) {
+    public MonitorController(MonitorService service, CheckScheduler scheduler, CheckResultRepository results) {
         this.service = service;
-        this.engine = engine;
+        this.scheduler = scheduler;
         this.results = results;
     }
 
@@ -70,10 +70,10 @@ public class MonitorController {
         return MonitorView.of(service.setEnabled(id, true));
     }
 
-    /** Runs the check now and records it like a scheduled one. */
+    /** Runs the check now and records it like a scheduled one. 409 if a check for it is already running. */
     @PostMapping("/{id}/check")
     public CheckOutcome checkNow(@PathVariable Long id) {
-        return engine.run(service.get(id));
+        return scheduler.runNow(service.get(id)).orElseThrow(CheckAlreadyRunningException::new);
     }
 
     @GetMapping("/{id}/results")

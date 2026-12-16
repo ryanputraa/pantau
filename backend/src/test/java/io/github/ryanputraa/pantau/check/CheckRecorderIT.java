@@ -11,7 +11,14 @@ import io.github.ryanputraa.pantau.status.DailySummary;
 import io.github.ryanputraa.pantau.support.IntegrationTest;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -114,6 +121,47 @@ class CheckRecorderIT extends IntegrationTest {
         assertThat(tenth.getTotalLatencyMs()).isEqualTo(120);
         assertThat(tenth.uptime()).isEqualTo(0.5);
         assertThat(eleventh.getChecks()).isEqualTo(1);
+    }
+
+    @Test
+    void anUpCheckClosesAnIncidentLeftOpenWithoutAnAlert() {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        incidents.save(new Incident(m.getId(), clock.instant(), "left over"));
+        assertThat(record(m, OK)).isEmpty();
+        assertThat(incidents.findAll()).singleElement().satisfies(i -> assertThat(i.isOpen()).isFalse());
+    }
+
+    @Test
+    void goingDownWithAnIncidentStillOpenDoesNotOpenASecond() {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        m.setFailureThreshold(1);
+        monitors.save(m);
+        incidents.save(new Incident(m.getId(), clock.instant(), "left over"));
+        assertThat(record(m, FAIL)).isPresent();
+        assertThat(incidents.count()).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentChecksOfOneMonitorAreAllCounted() throws Exception {
+        Monitor m = saveMonitor("API", "api", MonitorType.HTTP, "https://api.example");
+        int n = 8;
+        CountDownLatch go = new CountDownLatch(1);
+        try (ExecutorService pool = Executors.newFixedThreadPool(n)) {
+            List<Future<Optional<Alert>>> futures = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                futures.add(pool.submit(() -> {
+                    go.await();
+                    return recorder.record(m.getId(), OK, clock.instant());
+                }));
+            }
+            go.countDown();
+            for (Future<Optional<Alert>> f : futures) {
+                f.get(10, TimeUnit.SECONDS);
+            }
+        }
+        assertThat(results.count()).isEqualTo(n);
+        assertThat(summaries.findAll()).singleElement()
+                .satisfies(s -> assertThat(s.getChecks()).isEqualTo(n));
     }
 
     @Test

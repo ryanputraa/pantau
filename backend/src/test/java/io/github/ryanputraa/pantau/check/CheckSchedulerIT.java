@@ -52,6 +52,37 @@ class CheckSchedulerIT extends IntegrationTest {
     }
 
     @Test
+    void aCheckByHandWaitsForNoneAlreadyRunning() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Monitor m = saveMonitor("Slow", "slow", MonitorType.HTTP, server.url("/slow"));
+            m.setTimeoutMs(5000);
+            monitors.save(m);
+            List<Future<?>> running = scheduler.runDue();
+            assertThat(running).hasSize(1);
+            Thread.sleep(200);
+            assertThat(scheduler.runNow(m)).isEmpty();
+            await(running);
+            assertThat(scheduler.runNow(m)).hasValueSatisfying(o -> assertThat(o.up()).isTrue());
+            assertThat(results.count()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void aSlowCheckIsNeverStartedTwice() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Monitor m = saveMonitor("Slow", "slow", MonitorType.HTTP, server.url("/slow"));
+            m.setIntervalSeconds(10);
+            m.setTimeoutMs(5000);
+            monitors.save(m);
+            List<Future<?>> running = scheduler.runDue();
+            clock.advance(Duration.ofMinutes(5));
+            assertThat(scheduler.runDue()).as("still running, so not due twice").isEmpty();
+            await(running);
+            assertThat(server.requests).hasSize(1);
+        }
+    }
+
+    @Test
     void endToEndOutageSendsDownThenRecovered() throws Exception {
         try (FakeHttp server = new FakeHttp()) {
             Monitor m = saveMonitor("Shop", "shop", MonitorType.HTTP, server.url("/error"));

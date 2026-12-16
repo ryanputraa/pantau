@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -74,6 +75,21 @@ public class CheckScheduler {
             }));
         }
         return started;
+    }
+
+    /**
+     * Runs one monitor's check on the calling thread, for the admin's "check now". Returns empty, without checking,
+     * if a check for that monitor is already running.
+     */
+    public Optional<CheckOutcome> runNow(Monitor monitor) {
+        if (!inFlight.add(monitor.getId())) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(engine.run(monitor));
+        } finally {
+            inFlight.remove(monitor.getId());
+        }
     }
 
     @Scheduled(cron = "0 17 * * * *")

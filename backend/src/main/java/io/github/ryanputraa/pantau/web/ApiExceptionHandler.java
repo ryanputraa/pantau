@@ -1,5 +1,6 @@
 package io.github.ryanputraa.pantau.web;
 
+import io.github.ryanputraa.pantau.monitor.CheckAlreadyRunningException;
 import io.github.ryanputraa.pantau.monitor.InvalidMonitorException;
 import io.github.ryanputraa.pantau.monitor.MonitorNotFoundException;
 import java.util.LinkedHashMap;
@@ -17,6 +18,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MonitorNotFoundException.class)
     ResponseEntity<Map<String, Object>> notFound(MonitorNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(CheckAlreadyRunningException.class)
+    ResponseEntity<Map<String, Object>> busy(CheckAlreadyRunningException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
     }
 
     @ExceptionHandler(InvalidMonitorException.class)

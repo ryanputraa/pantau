@@ -46,7 +46,7 @@ public class CheckRecorder {
     /** Returns the alert to send, if this check changed the monitor between up and down. */
     @Transactional
     public Optional<Alert> record(Long monitorId, CheckOutcome outcome, Instant at) {
-        Monitor monitor = monitors.findById(monitorId).orElse(null);
+        Monitor monitor = monitors.findByIdForUpdate(monitorId).orElse(null);
         if (monitor == null) {
             return Optional.empty();
         }
@@ -69,12 +69,15 @@ public class CheckRecorder {
         monitor.setConsecutiveFailures(0);
         MonitorState previous = monitor.getState();
         monitor.setState(MonitorState.UP);
+        if (previous == MonitorState.UP) {
+            return Optional.empty();
+        }
+        // Close whatever is still open, even if the monitor wasn't DOWN, so no incident is left running forever.
+        Optional<Incident> open = openIncident(monitor);
+        open.ifPresent(incident -> incident.resolve(at));
         if (previous != MonitorState.DOWN) {
             return Optional.empty();
         }
-        Optional<Incident> open =
-                incidents.findFirstByMonitorIdAndResolvedAtIsNullOrderByStartedAtDesc(monitor.getId());
-        open.ifPresent(incident -> incident.resolve(at));
         return Optional.of(new Alert(Alert.Kind.RECOVERED, monitor.getName(), monitor.getSlug(), monitor.getTarget(),
                 at, "back up", open.map(i -> i.duration(at)).orElse(null)));
     }
@@ -86,8 +89,14 @@ public class CheckRecorder {
             return Optional.empty();
         }
         monitor.setState(MonitorState.DOWN);
-        incidents.save(new Incident(monitor.getId(), at, CheckResult.truncate(outcome.message(), 512)));
+        if (openIncident(monitor).isEmpty()) {
+            incidents.save(new Incident(monitor.getId(), at, CheckResult.truncate(outcome.message(), 512)));
+        }
         return Optional.of(new Alert(Alert.Kind.DOWN, monitor.getName(), monitor.getSlug(), monitor.getTarget(),
                 at, outcome.message(), null));
+    }
+
+    private Optional<Incident> openIncident(Monitor monitor) {
+        return incidents.findFirstByMonitorIdAndResolvedAtIsNullOrderByStartedAtDesc(monitor.getId());
     }
 }
