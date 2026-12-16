@@ -85,6 +85,45 @@ class HttpCheckerTest {
     }
 
     @Test
+    void aBodyThatStallsStillTimesOut() {
+        Monitor m = monitor(server.url("/stall"));
+        m.setTimeoutMs(300);
+        m.setKeyword("ready");
+        long start = System.nanoTime();
+        CheckOutcome outcome = checker.check(m);
+        long tookMs = (System.nanoTime() - start) / 1_000_000;
+        assertThat(outcome.up()).isFalse();
+        assertThat(outcome.message()).isEqualTo("timed out after 300 ms");
+        assertThat(tookMs).isLessThan(2000);
+    }
+
+    @Test
+    void withoutAKeywordTheBodyIsNotWaitedFor() {
+        Monitor m = monitor(server.url("/stall"));
+        m.setTimeoutMs(1000);
+        CheckOutcome outcome = checker.check(m);
+        assertThat(outcome.up()).isTrue();
+        assertThat(outcome.latencyMs()).isLessThan(1000);
+    }
+
+    @Test
+    void onlyTheFirstMegabyteIsSearched() {
+        Monitor m = monitor(server.url("/big"));
+        m.setTimeoutMs(5000);
+        m.setKeyword("aaaa");
+        assertThat(checker.check(m).up()).isTrue();
+        m.setKeyword("needle");
+        assertThat(checker.check(m).message()).isEqualTo("keyword not found: needle");
+    }
+
+    @Test
+    void sendsItsUserAgent() {
+        checker.check(monitor(server.url("/ok")));
+        assertThat(server.requests).singleElement().extracting(FakeHttp.Request::userAgent)
+                .isEqualTo(HttpChecker.USER_AGENT);
+    }
+
+    @Test
     void refusedConnectionIsDown() throws Exception {
         int port;
         try (ServerSocket s = new ServerSocket(0)) {

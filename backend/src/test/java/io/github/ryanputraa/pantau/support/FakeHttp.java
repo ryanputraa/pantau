@@ -8,11 +8,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 
 /** A tiny local HTTP server for checker and webhook tests. */
 public class FakeHttp implements AutoCloseable {
 
-    public record Request(String method, String path, String contentType, String body) {}
+    public record Request(String method, String path, String contentType, String userAgent, String body) {}
 
     public final List<Request> requests = new CopyOnWriteArrayList<>();
     private final HttpServer server;
@@ -20,6 +21,7 @@ public class FakeHttp implements AutoCloseable {
     public FakeHttp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", this::handle);
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
     }
 
@@ -30,7 +32,8 @@ public class FakeHttp implements AutoCloseable {
     private void handle(HttpExchange ex) throws IOException {
         String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         String path = ex.getRequestURI().getPath();
-        requests.add(new Request(ex.getRequestMethod(), path, ex.getRequestHeaders().getFirst("Content-Type"), body));
+        requests.add(new Request(ex.getRequestMethod(), path, ex.getRequestHeaders().getFirst("Content-Type"),
+                ex.getRequestHeaders().getFirst("User-Agent"), body));
         switch (path) {
             case "/ok" -> respond(ex, 200, "all systems go");
             case "/error" -> respond(ex, 500, "boom");
@@ -40,14 +43,32 @@ public class FakeHttp implements AutoCloseable {
                 respond(ex, 302, "");
             }
             case "/slow" -> {
-                try {
-                    Thread.sleep(1500);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
+                sleep(1500);
                 respond(ex, 200, "late");
             }
+            case "/stall" -> {
+                // Headers and the start of a body straight away, then nothing for a long time.
+                ex.sendResponseHeaders(200, 0);
+                OutputStream out = ex.getResponseBody();
+                out.write("<html>starting".getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                sleep(5000);
+                out.write(" ready</html>".getBytes(StandardCharsets.UTF_8));
+                out.close();
+            }
+            case "/big" -> {
+                // A keyword that only shows up after the first megabyte.
+                respond(ex, 200, "a".repeat(1 << 20) + "needle");
+            }
             default -> respond(ex, 204, "");
+        }
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
