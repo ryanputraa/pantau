@@ -29,14 +29,21 @@ public class AdminTokenFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        String candidate = header != null && header.startsWith("Bearer ") ? header.substring(7).trim() : null;
-        if (!token.matches(candidate)) {
+        if (!token.matches(bearerToken(request.getHeader(HttpHeaders.AUTHORIZATION)))) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write("{\"error\":\"missing or wrong admin token\"}");
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    /** The token from an {@code Authorization: Bearer <token>} header; the scheme name is case-insensitive. */
+    static String bearerToken(String header) {
+        if (header == null || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            return null;
+        }
+        return header.substring(7).trim();
     }
 }

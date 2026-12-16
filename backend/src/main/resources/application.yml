@@ -14,6 +14,8 @@ spring:
 
 server:
   port: 8080
+  # Let a check or request that is running finish when the app is stopped.
+  shutdown: graceful
 
 pantau:
   # Token for the admin API (Authorization: Bearer <token>). Leave empty and

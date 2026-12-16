@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +35,10 @@ class MonitorApiIT extends IntegrationTest {
         mvc.perform(get("/api/incidents")).andExpect(status().isUnauthorized());
         mvc.perform(admin(get("/api/auth"))).andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true));
         mvc.perform(get("/api/status")).andExpect(status().isOk());
+        mvc.perform(get("/api/monitors").header("Authorization", "bearer test-token")).andExpect(status().isOk());
+        mvc.perform(get("/api/monitors").header("Authorization", "test-token")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/monitors"))
+                .andExpect(header().string("WWW-Authenticate", "Bearer"));
     }
 
     @Test
@@ -157,7 +162,7 @@ class MonitorApiIT extends IntegrationTest {
     @Test
     void incidentsListNamesTheMonitor() throws Exception {
         Monitor m = saveMonitor("Shop", "shop", MonitorType.HTTP, "https://shop.example");
-        incidents.save(new io.github.ryanputraa.pantau.incident.Incident(m.getId(), clock.instant(), "timed out"));
+        incidents.save(new Incident(m.getId(), clock.instant(), "timed out"));
         mvc.perform(admin(get("/api/incidents")))
                 .andExpect(jsonPath("$[0].monitorName").value("Shop"))
                 .andExpect(jsonPath("$[0].cause").value("timed out"))
