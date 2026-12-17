@@ -320,7 +320,7 @@ badges and webhooks, and not much else.
 ## Development
 
 ```bash
-cd backend && ./gradlew test     # 86 tests: checkers against local servers, the state machine, the API
+cd backend && ./gradlew test     # 90 tests: checkers against local servers, the state machine, the API
 cd frontend && npm test          # 30 tests: formatting, the API client, components and pages
 cd frontend && npm run dev       # Vite on :5173, proxying /api to a backend on :8080
 ```
