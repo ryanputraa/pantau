@@ -17,6 +17,9 @@ All notable changes to Vigil are listed here. The format follows
 
 - The admin API could be reached without the token through a percent-encoded or `;`-parameterized path, such as
   `/api/%6Donitors` or `/api;x/monitors`. The token check now looks at the same decoded path Spring matches on.
+- A check that was still running when a monitor's target was changed counted against the new target: it could
+  send a "down" alert naming the new URL and delay its first check by a whole interval. Such a check is now
+  dropped, and the new target is checked on the next tick.
 
 ## [0.1.0] - 2026-12-16
 

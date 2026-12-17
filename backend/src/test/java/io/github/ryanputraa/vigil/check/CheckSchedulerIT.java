@@ -3,6 +3,8 @@ package io.github.ryanputraa.vigil.check;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.ryanputraa.vigil.monitor.Monitor;
+import io.github.ryanputraa.vigil.monitor.MonitorRequest;
+import io.github.ryanputraa.vigil.monitor.MonitorService;
 import io.github.ryanputraa.vigil.monitor.MonitorState;
 import io.github.ryanputraa.vigil.monitor.MonitorType;
 import io.github.ryanputraa.vigil.notify.Alert;
@@ -19,6 +21,7 @@ class CheckSchedulerIT extends IntegrationTest {
 
     @Autowired CheckScheduler scheduler;
     @Autowired CheckRecorder recorder;
+    @Autowired MonitorService service;
 
     private static void await(List<Future<?>> futures) throws Exception {
         for (Future<?> f : futures) {
@@ -80,6 +83,33 @@ class CheckSchedulerIT extends IntegrationTest {
             assertThat(scheduler.runDue()).as("still running, so not due twice").isEmpty();
             await(running);
             assertThat(server.requests).hasSize(1);
+        }
+    }
+
+    @Test
+    void aCheckOfTheOldTargetDoesNotCountForANewOne() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Monitor m = saveMonitor("Shop", "shop", MonitorType.HTTP, server.url("/slow"));
+            m.setExpectedStatus("500");
+            m.setFailureThreshold(1);
+            m.setTimeoutMs(5000);
+            monitors.save(m);
+            List<Future<?>> running = scheduler.runDue();
+            Thread.sleep(300);
+            // Fixed while the failing check of the old URL is still waiting for its answer.
+            service.update(m.getId(), new MonitorRequest("Shop", null, MonitorType.HTTP, server.url("/ok"),
+                    null, null, null, null, null, null, null));
+            await(running);
+
+            Monitor after = monitors.findById(m.getId()).orElseThrow();
+            assertThat(notifier.alerts).isEmpty();
+            assertThat(after.getState()).isEqualTo(MonitorState.UNKNOWN);
+            assertThat(after.getConsecutiveFailures()).isZero();
+            assertThat(after.getLastCheckedAt()).as("the new URL is still due").isNull();
+            assertThat(results.count()).isZero();
+
+            await(scheduler.runDue());
+            assertThat(monitors.findById(m.getId()).orElseThrow().getState()).isEqualTo(MonitorState.UP);
         }
     }
 

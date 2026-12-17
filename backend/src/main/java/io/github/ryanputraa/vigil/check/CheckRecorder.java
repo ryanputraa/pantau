@@ -46,10 +46,23 @@ public class CheckRecorder {
     /** Returns the alert to send, if this check changed the monitor between up and down. */
     @Transactional
     public Optional<Alert> record(Long monitorId, CheckOutcome outcome, Instant at) {
-        Monitor monitor = monitors.findByIdForUpdate(monitorId).orElse(null);
-        if (monitor == null) {
-            return Optional.empty();
-        }
+        return monitors.findByIdForUpdate(monitorId).flatMap(monitor -> store(monitor, outcome, at));
+    }
+
+    /**
+     * Like {@link #record(Long, CheckOutcome, Instant)} for a check of {@code checked} as it was when the check
+     * started. If its type or target was changed while the check ran, the outcome says nothing about the new target,
+     * so it is dropped and the new target is still checked on the next tick.
+     */
+    @Transactional
+    public Optional<Alert> record(Monitor checked, CheckOutcome outcome, Instant at) {
+        return monitors.findByIdForUpdate(checked.getId())
+                .filter(m -> m.getType() == checked.getType() && m.getTarget().equals(checked.getTarget()))
+                .flatMap(monitor -> store(monitor, outcome, at));
+    }
+
+    private Optional<Alert> store(Monitor monitor, CheckOutcome outcome, Instant at) {
+        Long monitorId = monitor.getId();
         results.save(new CheckResult(monitorId, at, outcome));
         LocalDate day = LocalDate.ofInstant(at, properties.zone());
         DailySummary summary = summaries.findByMonitorIdAndDay(monitorId, day)

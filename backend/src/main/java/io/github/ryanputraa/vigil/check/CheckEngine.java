@@ -38,7 +38,7 @@ public class CheckEngine {
         CheckOutcome outcome = checker == null
                 ? CheckOutcome.down(null, null, "no checker for " + monitor.getType())
                 : checker.check(monitor);
-        Optional<Alert> alert = recorder.record(monitor.getId(), outcome, clock.instant());
+        Optional<Alert> alert = recorder.record(monitor, outcome, clock.instant());
         alert.ifPresent(this::dispatch);
         return outcome;
     }
