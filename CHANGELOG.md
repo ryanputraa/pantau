@@ -22,6 +22,9 @@ All notable changes to Vigil are listed here. The format follows
   dropped, and the new target is checked on the next tick.
 - HTTP checks gave up connecting after 10 seconds even when the monitor's timeout was longer. Connecting now gets
   the monitor's whole timeout, as documented.
+- Stopping Vigil while a check was running recorded that check as a failure ("interrupted"), which could count
+  towards an outage and, with a failure threshold of 1, send a false "down" alert on every restart. Checks cut
+  short by shutdown are no longer recorded.
 
 ## [0.1.0] - 2026-12-16
 

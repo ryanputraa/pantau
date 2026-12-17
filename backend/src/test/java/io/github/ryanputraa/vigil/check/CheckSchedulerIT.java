@@ -21,6 +21,7 @@ class CheckSchedulerIT extends IntegrationTest {
 
     @Autowired CheckScheduler scheduler;
     @Autowired CheckRecorder recorder;
+    @Autowired CheckEngine engine;
     @Autowired MonitorService service;
 
     private static void await(List<Future<?>> futures) throws Exception {
@@ -110,6 +111,26 @@ class CheckSchedulerIT extends IntegrationTest {
 
             await(scheduler.runDue());
             assertThat(monitors.findById(m.getId()).orElseThrow().getState()).isEqualTo(MonitorState.UP);
+        }
+    }
+
+    @Test
+    void aCheckCutShortByShutdownIsNotRecorded() throws Exception {
+        try (FakeHttp server = new FakeHttp()) {
+            Monitor m = saveMonitor("Slow", "slow", MonitorType.HTTP, server.url("/slow"));
+            m.setFailureThreshold(1);
+            m.setTimeoutMs(5000);
+            monitors.save(m);
+            // Stopping the app interrupts the checks that are still running.
+            Thread check = Thread.ofVirtual().start(() -> engine.run(m));
+            Thread.sleep(300);
+            check.interrupt();
+            check.join(5000);
+
+            assertThat(check.isAlive()).isFalse();
+            assertThat(results.count()).isZero();
+            assertThat(notifier.alerts).isEmpty();
+            assertThat(monitors.findById(m.getId()).orElseThrow().getState()).isEqualTo(MonitorState.UNKNOWN);
         }
     }
 

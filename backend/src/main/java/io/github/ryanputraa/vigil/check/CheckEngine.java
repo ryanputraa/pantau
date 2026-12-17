@@ -38,6 +38,10 @@ public class CheckEngine {
         CheckOutcome outcome = checker == null
                 ? CheckOutcome.down(null, null, "no checker for " + monitor.getType())
                 : checker.check(monitor);
+        if (Thread.currentThread().isInterrupted()) {
+            // Cut short because the app is stopping; that says nothing about the monitor, so don't record it.
+            return outcome;
+        }
         Optional<Alert> alert = recorder.record(monitor, outcome, clock.instant());
         alert.ifPresent(this::dispatch);
         return outcome;

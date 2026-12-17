@@ -14,7 +14,8 @@ spring:
 
 server:
   port: 8080
-  # Let a check or request that is running finish when the app is stopped.
+  # Let a request that is running (a "check now" included) finish when the app is stopped. Scheduled checks
+  # still running are cut short and not recorded.
   shutdown: graceful
 
 vigil:
