@@ -5,8 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.ryanputraa.vigil.monitor.Monitor;
 import io.github.ryanputraa.vigil.monitor.MonitorType;
 import io.github.ryanputraa.vigil.support.FakeHttp;
+import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,6 +137,32 @@ class HttpCheckerTest {
         CheckOutcome outcome = checker.check(monitor("http://127.0.0.1:" + port + "/"));
         assertThat(outcome.up()).isFalse();
         assertThat(outcome.message()).isEqualTo("connection refused");
+    }
+
+    @Test
+    void aSlowConnectGetsTheMonitorsWholeTimeout() throws Exception {
+        // A listener whose backlog is full: the kernel drops new connection attempts, so connecting hangs.
+        try (ServerSocket listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            List<Socket> queued = new ArrayList<>();
+            try {
+                while (true) {
+                    Socket s = new Socket();
+                    queued.add(s);
+                    s.connect(listener.getLocalSocketAddress(), 300);
+                }
+            } catch (SocketTimeoutException full) {
+                // the backlog is full now
+            }
+            Monitor m = monitor("http://127.0.0.1:" + listener.getLocalPort() + "/");
+            m.setTimeoutMs(10_500);
+            CheckOutcome outcome = checker.check(m);
+            for (Socket s : queued) {
+                s.close();
+            }
+            assertThat(outcome.up()).isFalse();
+            assertThat(outcome.message()).isEqualTo("timed out after 10500 ms");
+            assertThat(outcome.latencyMs()).isGreaterThanOrEqualTo(10_400);
+        }
     }
 
     @Test

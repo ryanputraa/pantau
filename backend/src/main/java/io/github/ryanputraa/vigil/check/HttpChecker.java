@@ -27,6 +27,9 @@ public class HttpChecker implements Checker {
     /** Only this much of the body is read when looking for a keyword. */
     static final int MAX_BODY_BYTES = 1 << 20;
 
+    /** The longest timeout a monitor can have; see {@code MonitorRequest}. */
+    static final int MAX_TIMEOUT_MS = 60_000;
+
     static final String USER_AGENT = "vigil/0.1 (+uptime monitor)";
 
     private final HttpClient client;
@@ -34,7 +37,9 @@ public class HttpChecker implements Checker {
     public HttpChecker() {
         this(HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
-                .connectTimeout(Duration.ofSeconds(10))
+                // The per-check deadline in check() is what limits connecting; this only has to be no shorter
+                // than the longest timeout a monitor can have, so a 30-second timeout really gets 30 seconds.
+                .connectTimeout(Duration.ofMillis(MAX_TIMEOUT_MS))
                 .build());
     }
 
