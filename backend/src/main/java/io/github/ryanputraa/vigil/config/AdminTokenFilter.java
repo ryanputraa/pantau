@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /** Requires {@code Authorization: Bearer <token>} on the admin API. The status page and badges stay public. */
 @Component
@@ -22,7 +23,9 @@ public class AdminTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        // Match on the path the way Spring MVC will see it: decoded, without ";params" and with "//" collapsed.
+        // The raw request URI would let /api/%6Donitors or /api;x/monitors reach the admin API without a token.
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         return !(path.startsWith("/api/monitors") || path.startsWith("/api/incidents") || path.equals("/api/auth"));
     }
 

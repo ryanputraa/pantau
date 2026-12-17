@@ -13,6 +13,11 @@ All notable changes to Vigil are listed here. The format follows
   `vigil.*` and the environment variables `VIGIL_*` (`VIGIL_ADMIN_TOKEN`, `VIGIL_TITLE`, `VIGIL_ZONE`,
   `VIGIL_DB_URL`, `VIGIL_DB_USER`, `VIGIL_DB_PASSWORD`). The default H2 file is now `./data/vigil.mv.db`.
 
+### Fixed
+
+- The admin API could be reached without the token through a percent-encoded or `;`-parameterized path, such as
+  `/api/%6Donitors` or `/api;x/monitors`. The token check now looks at the same decoded path Spring matches on.
+
 ## [0.1.0] - 2026-12-16
 
 First release.

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.ryanputraa.vigil.incident.Incident;
 import io.github.ryanputraa.vigil.support.FakeHttp;
+import java.net.URI;
 import java.time.Duration;
 import io.github.ryanputraa.vigil.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,21 @@ class MonitorApiIT extends IntegrationTest {
         mvc.perform(get("/api/monitors").header("Authorization", "test-token")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/monitors"))
                 .andExpect(header().string("WWW-Authenticate", "Bearer"));
+    }
+
+    @Test
+    void encodedOrParameterizedPathsStillNeedTheToken() throws Exception {
+        // Spring decodes %XX and drops ";params" before matching a path to a controller, so these all reach
+        // the admin endpoints and must be guarded like the plain paths.
+        for (String path : new String[] {
+                "/api/%6Donitors", "/api;x=1/monitors", "/api/incident%73", "/api/aut%68", "/api/auth;x"}) {
+            mvc.perform(get(URI.create(path))).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post(URI.create("/api/%6Donitors")).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Sneaky", "type": "TCP", "target": "127.0.0.1:1"}"""))
+                .andExpect(status().isUnauthorized());
+        assertThat(monitors.count()).isZero();
+        mvc.perform(get(URI.create("/api/%73tatus"))).andExpect(status().isOk());
     }
 
     @Test
