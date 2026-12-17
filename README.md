@@ -1,12 +1,12 @@
-# pantau
+# Vigil
 
 A small, self-hosted uptime monitor with a public status page. One jar, one port, no other services to run.
 
-*Pantau* is Indonesian for "keep an eye on".
+A *vigil* is a watch kept through the night: Vigil keeps watch over your services, so you don't have to.
 
 ![The status page in light mode](docs/status-light.png)
 
-pantau checks your websites, APIs and TCP ports on a schedule, keeps 90 days of history, shows it on a clean status
+Vigil checks your websites, APIs and TCP ports on a schedule, keeps 90 days of history, shows it on a clean status
 page your users can bookmark, and posts to Slack, Discord or any webhook when something goes down and when it comes
 back. It is made for the handful to few dozen services a small team or a side project runs: start it, add monitors
 on the admin page, put the badge in your README.
@@ -37,20 +37,20 @@ Spring Boot 3.5 · Java 21 (virtual threads) · Flyway · Vue 3 + TypeScript + V
 
 ## Quick start
 
-pantau needs Java 21. Download `pantau-<version>.jar` from the
-[releases page](https://github.com/ryanputraa/pantau/releases), or build it [from source](#from-source).
+Vigil needs Java 21. Download `vigil-<version>.jar` from the
+[releases page](https://github.com/ryanputraa/vigil/releases), or build it [from source](#from-source).
 
 **Try it with made-up data.** The `demo` profile starts on an in-memory database with six monitors and 90 days of
 history. The admin token is `demo`, and nothing is written to disk.
 
 ```bash
-java -jar pantau-0.1.0.jar --spring.profiles.active=demo
+java -jar vigil-0.1.0.jar --spring.profiles.active=demo
 ```
 
 **Run it for real:**
 
 ```bash
-PANTAU_ADMIN_TOKEN=change-me java -jar pantau-0.1.0.jar
+VIGIL_ADMIN_TOKEN=change-me java -jar vigil-0.1.0.jar
 ```
 
 Then open:
@@ -58,23 +58,23 @@ Then open:
 - `http://localhost:8080/` for the status page
 - `http://localhost:8080/admin` to add monitors (sign in with the token)
 
-Data goes to `./data/pantau.mv.db` (H2) in the directory you start it from. If you don't set
-`PANTAU_ADMIN_TOKEN`, pantau makes a new one at every start and prints it to the log.
+Data goes to `./data/vigil.mv.db` (H2) in the directory you start it from. If you don't set
+`VIGIL_ADMIN_TOKEN`, Vigil makes a new one at every start and prints it to the log.
 
 ### With Docker
 
 ```bash
-docker build -t pantau .
-docker run -d --name pantau -p 8080:8080 -v pantau-data:/app/data -e PANTAU_ADMIN_TOKEN=change-me pantau
+docker build -t vigil .
+docker run -d --name vigil -p 8080:8080 -v vigil-data:/app/data -e VIGIL_ADMIN_TOKEN=change-me vigil
 ```
 
-Release builds are also published as `ghcr.io/ryanputraa/pantau`.
+Release builds are also published as `ghcr.io/ryanputraa/vigil`.
 
 With Postgres, use [`deploy/docker-compose.yml`](deploy/docker-compose.yml):
 
 ```bash
 cd deploy
-PANTAU_ADMIN_TOKEN=change-me docker compose up -d
+VIGIL_ADMIN_TOKEN=change-me docker compose up -d
 ```
 
 ### From source
@@ -84,7 +84,7 @@ You need Java 21 and Node 22.
 ```bash
 cd frontend && npm ci && npm run build   # writes into backend/src/main/resources/static
 cd ../backend && ./gradlew bootJar
-PANTAU_ADMIN_TOKEN=change-me java -jar build/libs/pantau-0.1.0.jar
+VIGIL_ADMIN_TOKEN=change-me java -jar build/libs/vigil-0.1.0.jar
 ```
 
 ## Adding monitors
@@ -121,7 +121,7 @@ curl -X POST http://localhost:8080/api/monitors \
 | `publicVisible` | true | `false` checks it and alerts on it, but keeps it off the status page and badges |
 | `enabled` | true | `false` pauses it |
 
-HTTP checks send a `GET` with the user agent `pantau/0.1 (+uptime monitor)` and follow redirects (except from
+HTTP checks send a `GET` with the user agent `vigil/0.1 (+uptime monitor)` and follow redirects (except from
 HTTPS to HTTP). A monitor without a keyword stops reading at the response headers.
 
 ## Alerts
@@ -129,19 +129,19 @@ HTTPS to HTTP). A monitor without a keyword stops reading at the response header
 Add webhooks in an `application.yml` next to the jar, or with `SPRING_APPLICATION_JSON`:
 
 ```yaml
-pantau:
+vigil:
   webhooks:
     - url: https://hooks.slack.com/services/T000/B000/XXXX
       format: slack
     - url: https://discord.com/api/webhooks/123/abc
       format: discord
-    - url: https://ops.example.com/hooks/pantau
+    - url: https://ops.example.com/hooks/vigil
       format: generic
 ```
 
 ```bash
-SPRING_APPLICATION_JSON='{"pantau":{"webhooks":[{"url":"https://hooks.slack.com/services/T000/B000/XXXX","format":"slack"}]}}' \
-  PANTAU_ADMIN_TOKEN=change-me java -jar pantau-0.1.0.jar
+SPRING_APPLICATION_JSON='{"vigil":{"webhooks":[{"url":"https://hooks.slack.com/services/T000/B000/XXXX","format":"slack"}]}}' \
+  VIGIL_ADMIN_TOKEN=change-me java -jar vigil-0.1.0.jar
 ```
 
 Slack and Discord get one line:
@@ -166,7 +166,7 @@ Slack and Discord get one line:
 
 `event` is `down` or `recovered`; `downtimeSeconds` is `null` for `down`.
 
-A delivery that fails, or gets a 5xx or 429, is tried again after 10 seconds and once more after a minute. pantau
+A delivery that fails, or gets a 5xx or 429, is tried again after 10 seconds and once more after a minute. Vigil
 refuses to start if a webhook URL isn't a full `http(s)://` URL, rather than failing at the first alert. Webhook
 URLs are never written to the log in full, since the path is the secret.
 
@@ -188,12 +188,12 @@ shown.
 
 | Property | Env | Default |
 |---|---|---|
-| `pantau.admin-token` | `PANTAU_ADMIN_TOKEN` | Generated at startup and printed to the log |
-| `pantau.status-page.title` | `PANTAU_TITLE` | `Service status` |
-| `pantau.zone` | `PANTAU_ZONE` | `UTC`. Time zone the daily bars are cut in, e.g. `Asia/Jakarta` |
-| `pantau.tick-seconds` | | 5. How often the scheduler looks for monitors that are due |
-| `pantau.retention-days` | | 30. Raw results older than this are deleted hourly |
-| `pantau.webhooks` | | None. See [Alerts](#alerts) |
+| `vigil.admin-token` | `VIGIL_ADMIN_TOKEN` | Generated at startup and printed to the log |
+| `vigil.status-page.title` | `VIGIL_TITLE` | `Service status` |
+| `vigil.zone` | `VIGIL_ZONE` | `UTC`. Time zone the daily bars are cut in, e.g. `Asia/Jakarta` |
+| `vigil.tick-seconds` | | 5. How often the scheduler looks for monitors that are due |
+| `vigil.retention-days` | | 30. Raw results older than this are deleted hourly |
+| `vigil.webhooks` | | None. See [Alerts](#alerts) |
 | `server.port` | `SERVER_PORT` | 8080 |
 | `spring.profiles.active` | `SPRING_PROFILES_ACTIVE` | `postgres` to use Postgres, `demo` for made-up data |
 
@@ -201,19 +201,19 @@ JVM options such as `-Xmx256m` can go in `JAVA_TOOL_OPTIONS`, which also works w
 
 ## Postgres
 
-The `postgres` profile reads `PANTAU_DB_URL`, `PANTAU_DB_USER` and `PANTAU_DB_PASSWORD`:
+The `postgres` profile reads `VIGIL_DB_URL`, `VIGIL_DB_USER` and `VIGIL_DB_PASSWORD`:
 
 ```bash
 SPRING_PROFILES_ACTIVE=postgres \
-PANTAU_DB_URL=jdbc:postgresql://localhost:5432/pantau PANTAU_DB_USER=pantau PANTAU_DB_PASSWORD=secret \
-PANTAU_ADMIN_TOKEN=change-me java -jar pantau-0.1.0.jar
+VIGIL_DB_URL=jdbc:postgresql://localhost:5432/vigil VIGIL_DB_USER=vigil VIGIL_DB_PASSWORD=secret \
+VIGIL_ADMIN_TOKEN=change-me java -jar vigil-0.1.0.jar
 ```
 
 Flyway creates the tables on first start. Tested with Postgres 17.
 
 ## Behind a reverse proxy
 
-pantau serves everything (the page, the API and the badges) from one port, at the root path. It can't run under a
+Vigil serves everything (the page, the API and the badges) from one port, at the root path. It can't run under a
 sub-path like `/status/`; give it its own host name instead. Use HTTPS, since the admin token is sent with every
 admin request. With nginx:
 
@@ -295,7 +295,7 @@ CheckScheduler ──every tick──▶ due monitors ──virtual thread each�
 
 ## FAQ and limitations
 
-**Does it check from more than one place?** No. Every check runs from the machine pantau runs on, so a network
+**Does it check from more than one place?** No. Every check runs from the machine Vigil runs on, so a network
 problem there looks like an outage of everything. Run it somewhere other than the services it watches.
 
 **Can it alert by email or SMS?** Not directly. Point a `generic` webhook at something that can, or use Slack's or
@@ -314,7 +314,7 @@ monitors, not thousands.
 
 **How does it compare?** [Uptime Kuma](https://github.com/louislam/uptime-kuma) has many more check types and
 notification channels and a richer UI; [Gatus](https://github.com/TwiN/gatus) is configured entirely in YAML and has
-a powerful condition language. pantau is smaller than both: one jar, set up from a web page, with a status page,
+a powerful condition language. Vigil is smaller than both: one jar, set up from a web page, with a status page,
 badges and webhooks, and not much else.
 
 ## Development
@@ -329,12 +329,12 @@ The backend tests use in-memory H2. To run them against Postgres instead, point 
 wipe:
 
 ```bash
-docker run -d --name pantau-test-db -p 5432:5432 \
-  -e POSTGRES_DB=pantau_test -e POSTGRES_USER=pantau -e POSTGRES_PASSWORD=pantau postgres:17-alpine
-cd backend && ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/pantau_test
+docker run -d --name vigil-test-db -p 5432:5432 \
+  -e POSTGRES_DB=vigil_test -e POSTGRES_USER=vigil -e POSTGRES_PASSWORD=vigil postgres:17-alpine
+cd backend && ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/vigil_test
 ```
 
-`-PtestDbUser` and `-PtestDbPassword` default to `pantau`. CI runs the tests both ways.
+`-PtestDbUser` and `-PtestDbPassword` default to `vigil`. CI runs the tests both ways.
 
 The screenshots in `docs/` show the `demo` profile.
 

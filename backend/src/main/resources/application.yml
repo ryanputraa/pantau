@@ -1,8 +1,8 @@
 spring:
   application:
-    name: pantau
+    name: vigil
   datasource:
-    url: jdbc:h2:file:./data/pantau;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/vigil;AUTO_SERVER=TRUE
     username: sa
     password: ""
   jpa:
@@ -17,14 +17,14 @@ server:
   # Let a check or request that is running finish when the app is stopped.
   shutdown: graceful
 
-pantau:
+vigil:
   # Token for the admin API (Authorization: Bearer <token>). Leave empty and
-  # pantau makes one at startup and prints it to the log.
-  admin-token: ${PANTAU_ADMIN_TOKEN:}
+  # Vigil makes one at startup and prints it to the log.
+  admin-token: ${VIGIL_ADMIN_TOKEN:}
   # Days and time zone the status page groups checks by.
-  zone: ${PANTAU_ZONE:UTC}
+  zone: ${VIGIL_ZONE:UTC}
   status-page:
-    title: ${PANTAU_TITLE:Service status}
+    title: ${VIGIL_TITLE:Service status}
   # How often the scheduler looks for monitors that are due.
   tick-seconds: 5
   # Raw check results older than this are deleted; daily summaries are kept.
@@ -38,19 +38,19 @@ spring:
     activate:
       on-profile: postgres
   datasource:
-    url: ${PANTAU_DB_URL:jdbc:postgresql://localhost:5432/pantau}
-    username: ${PANTAU_DB_USER:pantau}
-    password: ${PANTAU_DB_PASSWORD:pantau}
+    url: ${VIGIL_DB_URL:jdbc:postgresql://localhost:5432/vigil}
+    username: ${VIGIL_DB_USER:vigil}
+    password: ${VIGIL_DB_PASSWORD:vigil}
 ---
-# A throwaway in-memory database with made-up monitors and history, for trying pantau out:
-#   java -jar pantau.jar --spring.profiles.active=demo
+# A throwaway in-memory database with made-up monitors and history, for trying Vigil out:
+#   java -jar vigil.jar --spring.profiles.active=demo
 spring:
   config:
     activate:
       on-profile: demo
   datasource:
-    url: jdbc:h2:mem:pantau-demo;DB_CLOSE_DELAY=-1
-pantau:
-  admin-token: ${PANTAU_ADMIN_TOKEN:demo}
+    url: jdbc:h2:mem:vigil-demo;DB_CLOSE_DELAY=-1
+vigil:
+  admin-token: ${VIGIL_ADMIN_TOKEN:demo}
   status-page:
-    title: ${PANTAU_TITLE:Acme status}
+    title: ${VIGIL_TITLE:Acme status}

@@ -46,7 +46,7 @@ jobs:
       - run: ./gradlew test bootJar
       - uses: actions/upload-artifact@v4
         with:
-          name: pantau-jar
+          name: vigil-jar
           path: backend/build/libs/*.jar
 
   # The same backend tests against a real Postgres, which is what the docker
@@ -57,13 +57,13 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_DB: pantau_test
-          POSTGRES_USER: pantau
-          POSTGRES_PASSWORD: pantau
+          POSTGRES_DB: vigil_test
+          POSTGRES_USER: vigil
+          POSTGRES_PASSWORD: vigil
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U pantau"
+          --health-cmd "pg_isready -U vigil"
           --health-interval 5s
           --health-retries 10
     defaults:
@@ -76,7 +76,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - run: ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/pantau_test
+      - run: ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/vigil_test
 
   docker:
     runs-on: ubuntu-latest

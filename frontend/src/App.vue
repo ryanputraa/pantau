@@ -7,6 +7,6 @@ import { RouterLink, RouterView } from 'vue-router'
   <footer class="container footer">
     <RouterLink to="/">Status</RouterLink>
     <RouterLink to="/admin">Admin</RouterLink>
-    <span>Powered by <a href="https://github.com/ryanputraa/pantau">pantau</a></span>
+    <span>Powered by <a href="https://github.com/ryanputraa/vigil">Vigil</a></span>
   </footer>
 </template>

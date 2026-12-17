@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Adds a few example monitors through the admin API.
-#   PANTAU_URL=http://localhost:8080 PANTAU_ADMIN_TOKEN=... ./deploy/seed.sh
+#   VIGIL_URL=http://localhost:8080 VIGIL_ADMIN_TOKEN=... ./deploy/seed.sh
 set -euo pipefail
-url="${PANTAU_URL:-http://localhost:8080}"
-token="${PANTAU_ADMIN_TOKEN:?set PANTAU_ADMIN_TOKEN}"
+url="${VIGIL_URL:-http://localhost:8080}"
+token="${VIGIL_ADMIN_TOKEN:?set VIGIL_ADMIN_TOKEN}"
 
 add() {
   curl -fsS -X POST "$url/api/monitors" \

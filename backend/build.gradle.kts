@@ -41,11 +41,11 @@ tasks.jar {
 tasks.withType<Test> {
     useJUnitPlatform()
     // Run the same tests against a real database instead of in-memory H2:
-    //   ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/pantau_test -PtestDbUser=pantau -PtestDbPassword=pantau
+    //   ./gradlew test -PtestDbUrl=jdbc:postgresql://localhost:5432/vigil_test -PtestDbUser=vigil -PtestDbPassword=vigil
     // The tests delete everything in that database, so point it at a throwaway one.
     providers.gradleProperty("testDbUrl").orNull?.let { url ->
         systemProperty("spring.datasource.url", url)
-        systemProperty("spring.datasource.username", providers.gradleProperty("testDbUser").getOrElse("pantau"))
-        systemProperty("spring.datasource.password", providers.gradleProperty("testDbPassword").getOrElse("pantau"))
+        systemProperty("spring.datasource.username", providers.gradleProperty("testDbUser").getOrElse("vigil"))
+        systemProperty("spring.datasource.password", providers.gradleProperty("testDbPassword").getOrElse("vigil"))
     }
 }

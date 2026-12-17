@@ -52,7 +52,7 @@ async function signIn() {
     setToken(null)
     signInError.value = e instanceof ApiError && e.status === 401
       ? 'That token was not accepted.'
-      : `Couldn't reach pantau: ${describe(e)}`
+      : `Couldn't reach Vigil: ${describe(e)}`
   }
 }
 
@@ -153,7 +153,7 @@ onMounted(() => {
       <p v-if="signInError" class="error" role="alert">{{ signInError }}</p>
       <button class="primary" type="submit">Sign in</button>
       <p id="token-help" class="muted small">
-        Set it with <code>PANTAU_ADMIN_TOKEN</code>, or copy the one pantau printed to its log when it started.
+        Set it with <code>VIGIL_ADMIN_TOKEN</code>, or copy the one Vigil printed to its log when it started.
       </p>
     </form>
 
@@ -166,7 +166,7 @@ onMounted(() => {
       <section class="card list" aria-label="All monitors">
         <div v-if="monitors.length === 0" class="empty">
           <p><strong>No monitors yet.</strong></p>
-          <p class="muted">Add a URL or a host and port, and pantau starts checking it straight away.</p>
+          <p class="muted">Add a URL or a host and port, and Vigil starts checking it straight away.</p>
           <button class="primary" @click="openForm(null)">Add your first monitor</button>
         </div>
         <ul v-else class="monitors">

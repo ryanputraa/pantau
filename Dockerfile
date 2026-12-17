@@ -13,10 +13,10 @@ COPY --from=web /src/backend/src/main/resources/static src/main/resources/static
 RUN ./gradlew --no-daemon bootJar -x test
 
 FROM eclipse-temurin:21-jre
-RUN useradd --system --home /app pantau && mkdir -p /app/data && chown pantau /app/data
+RUN useradd --system --home /app vigil && mkdir -p /app/data && chown vigil /app/data
 WORKDIR /app
-COPY --from=jar /src/backend/build/libs/pantau-*.jar pantau.jar
-USER pantau
+COPY --from=jar /src/backend/build/libs/vigil-*.jar vigil.jar
+USER vigil
 VOLUME /app/data
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "pantau.jar"]
+ENTRYPOINT ["java", "-jar", "vigil.jar"]

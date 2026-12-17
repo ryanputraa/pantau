@@ -140,7 +140,7 @@ describe('views', () => {
       await wrapper.find('form').trigger('submit')
       await flushPromises()
       expect(wrapper.find('[role=alert]').text()).toBe('That token was not accepted.')
-      expect(localStorage.getItem('pantau.token')).toBeNull()
+      expect(localStorage.getItem('vigil.token')).toBeNull()
     })
 
     it('lists monitors after signing in and reports a check', async () => {
@@ -156,7 +156,7 @@ describe('views', () => {
       await wrapper.find('#token').setValue(' secret ')
       await wrapper.find('form').trigger('submit')
       await flushPromises()
-      expect(localStorage.getItem('pantau.token')).toBe('secret')
+      expect(localStorage.getItem('vigil.token')).toBe('secret')
       expect(wrapper.find('.monitors').text()).toContain('Public API')
       expect(wrapper.find('.tag').text()).toBe('private')
 

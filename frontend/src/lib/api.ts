@@ -1,6 +1,6 @@
 import type { CheckOutcome, Monitor, MonitorDetail, MonitorRequest, StatusPage } from './types'
 
-const TOKEN_KEY = 'pantau.token'
+const TOKEN_KEY = 'vigil.token'
 
 export class ApiError extends Error {
   constructor(

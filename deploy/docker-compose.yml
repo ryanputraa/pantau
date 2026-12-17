@@ -1,18 +1,18 @@
-# pantau with Postgres. Set PANTAU_ADMIN_TOKEN before `docker compose up -d`.
+# Vigil with Postgres. Set VIGIL_ADMIN_TOKEN before `docker compose up -d`.
 services:
-  pantau:
+  vigil:
     build: ..
     restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: postgres
-      PANTAU_DB_URL: jdbc:postgresql://db:5432/pantau
-      PANTAU_DB_USER: pantau
-      PANTAU_DB_PASSWORD: pantau
-      PANTAU_ADMIN_TOKEN: ${PANTAU_ADMIN_TOKEN:?set PANTAU_ADMIN_TOKEN}
-      PANTAU_TITLE: ${PANTAU_TITLE:-Service status}
-      PANTAU_ZONE: ${PANTAU_ZONE:-UTC}
+      VIGIL_DB_URL: jdbc:postgresql://db:5432/vigil
+      VIGIL_DB_USER: vigil
+      VIGIL_DB_PASSWORD: vigil
+      VIGIL_ADMIN_TOKEN: ${VIGIL_ADMIN_TOKEN:?set VIGIL_ADMIN_TOKEN}
+      VIGIL_TITLE: ${VIGIL_TITLE:-Service status}
+      VIGIL_ZONE: ${VIGIL_ZONE:-UTC}
     depends_on:
       db:
         condition: service_healthy
@@ -21,13 +21,13 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: pantau
-      POSTGRES_USER: pantau
-      POSTGRES_PASSWORD: pantau
+      POSTGRES_DB: vigil
+      POSTGRES_USER: vigil
+      POSTGRES_PASSWORD: vigil
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pantau"]
+      test: ["CMD-SHELL", "pg_isready -U vigil"]
       interval: 5s
       retries: 10
 

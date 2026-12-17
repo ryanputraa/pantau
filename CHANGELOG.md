@@ -1,8 +1,17 @@
 # Changelog
 
-All notable changes to pantau are listed here. The format follows
+All notable changes to Vigil are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+
+- Renamed the project from pantau to Vigil: the repository is now `ryanputraa/vigil`, the jar `vigil-<version>.jar`,
+  the image `ghcr.io/ryanputraa/vigil`, the Java package `io.github.ryanputraa.vigil`, the configuration prefix
+  `vigil.*` and the environment variables `VIGIL_*` (`VIGIL_ADMIN_TOKEN`, `VIGIL_TITLE`, `VIGIL_ZONE`,
+  `VIGIL_DB_URL`, `VIGIL_DB_USER`, `VIGIL_DB_PASSWORD`). The default H2 file is now `./data/vigil.mv.db`.
 
 ## [0.1.0] - 2026-12-16
 
@@ -25,4 +34,5 @@ First release.
 - A `demo` profile with made-up monitors and history.
 - Docker image, docker compose file with Postgres, and a release workflow.
 
-[0.1.0]: https://github.com/ryanputraa/pantau/releases/tag/v0.1.0
+[Unreleased]: https://github.com/ryanputraa/vigil/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ryanputraa/vigil/releases/tag/v0.1.0
